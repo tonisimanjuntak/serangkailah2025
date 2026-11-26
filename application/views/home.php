@@ -109,9 +109,7 @@
             ?>
           </div>
 
-          <?php if ($this->session->userdata('akseslevel') !='1') { ?>
-              
-              <div class="col-12 col-sm-4 col-md-4">
+          <div class="col-12 col-sm-4 col-md-4">
                 <div class="info-box">
                   <span class="info-box-icon bg-info elevation-1"><i class="fas fa-warehouse"></i></span>
 
@@ -206,71 +204,7 @@
                     </div>
                 </div>
               </div>
-
-
-          <?php }else{ ?>
-
-              <div class="col-md-12">
-
-                <div class="card" id="cardcontent">
-                  <div class="card-header">
-                    <h5 class="card-title">INFORMASI PERSEDIAAN BARANG HABIS PAKAI <?php echo $this->session->userdata('namaruangan').' TAHUN '. $this->session->userdata('tahunanggaran'); ?></h5>
-                  </div>
-                  <div class="card-body">
-                    <div class="row">
-                      <div class="col-md-12">
-                        <!-- datatable -->
-                        <div class="table-responsive">
-                          <table class="table table-bordered table-striped table-condesed" id="table">
-                            <thead>
-                              <tr>
-                                <th style="width: 5%; text-align: center;">NO</th>
-                                <th style="text-align: center;">JENIS BARANG</th>
-                                <th style="width: 10%; text-align: center;">UNIT</th>
-                                <th style="width: 15%; text-align: center;">SATUAN</th>
-                                <th style="width: 15%; text-align: center;">HARGA SATUAN</th>
-                                <th style="width: 15%; text-align: center;">NILAI</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                                <?php  
-                                  $rsdata = $this->db->query("select * from v_lap_mutasi where kdruangan = '".$this->session->userdata('kdruangan')."' and tahunanggaran='".$this->session->userdata('tahunanggaran')."' and keybarang is not null and jumlahunit_saldoawal+jumlahunit_penambahan+jumlahunit_pemakaian>0  order by kdkelompok asc, namabarang asc ");
-                                  if ($rsdata->num_rows()>0) {
-                                    $no = 1;
-                                    foreach ($rsdata->result() as $row) {
-                                      $jumlahunit = $row->jumlahunit_saldoawal+$row->jumlahunit_penambahan-$row->jumlahunit_pemakaian;
-                                      echo '
-                                        <tr>
-                                          <td style="text-align: center;">'.$no++.'</td>
-                                          <td style="text-align: left;">'.$row->namabarang.'</td>
-                                          <td style="text-align: center;">'.$jumlahunit.'</td>
-                                          <td style="text-align: center;">'.$row->satuan.'</td>
-                                          <td style="text-align: right;">'.number_format($row->hargabeli_average).'</td>
-                                          <td style="text-align: right;">'.number_format($jumlahunit*$row->hargabeli_average).'</td>
-                                        </tr>
-
-                                      ';
-                                    }
-                                  }else{
-                                    echo '
-                                      <tr>
-                                          <td style="text-align: center;" colspan="6">Persediaan tahun ini belum ada.</td>
-                                      </tr>
-                                    ';
-                                  }
-                                ?>
-                            </tbody>              
-                          </table>
-                        </div>
-
-                      </div>
-
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-          <?php } ?>
+            </div>
           
           
         </div>

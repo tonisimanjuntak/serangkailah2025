@@ -1,12 +1,13 @@
 # Progress
 
-> **Terakhir Diperbarui:** 2026-10-29  
+> **Terakhir Diperbarui:** 2026-11-26  
 > **Status:** Aktif  
 > **Peran Dokumen:** Pelacak status implementasi fitur, isu terbuka, dan progres milestone proyek.
 
 ---
 
 ## 1. Fitur yang Berjalan (Working) ✅
+- Pemisahan tampilan Home controller untuk admin (`home.php`) dan ruangan (`home_ruangan.php`) via controller logic.
 - Modul Otentikasi Pengguna & Penanganan Sesi Login/Logout.
 - Manajemen Master Data Barang, Kelompok Barang, Akun Rekening, dan Ruangan/UPT.
 - Pencatatan Transaksi Saldo Awal Persediaan per Tahun Anggaran.
@@ -42,6 +43,7 @@
 | **Transaksi** | Pemakaian / Pengeluaran Barang | ✅ done | Mutasi keluar stok |
 | **Transaksi** | Mutasi Stok Antar Ruangan | 🚧 in progress | Sedang tahap penyelarasan |
 | **Monitoring** | Kartu Stok Otomatis | ✅ done | Real-time calculation |
+| **Pengaturan** | Reccount / Hitung Ulang Riwayat Stok | ✅ done | Kalkulasi ulang kronologis per tahun anggaran |
 | **Kontrol** | Batas Waktu Input Data | ✅ done | Per ruangan & pengaturan umum |
 | **Pelaporan** | Laporan Stok FIFO (HTML / PDF / Excel) | ✅ done | Mendukung filter multi-kriteria |
 | **Pelaporan** | Laporan Rekapitulasi Tahunan | ⏳ planned | Menunggu finalisasi format instansi |

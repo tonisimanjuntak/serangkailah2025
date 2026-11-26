@@ -89,7 +89,30 @@ class Pembelianbarang_model extends CI_Model {
             $this->db->trans_begin();
             
             $data = $this->get_by_id($id)->row();
-            
+            $kdruangan = $data->kdruangan;
+            $tahunanggaran = $data->tahunanggaran;
+            $idpengguna = $this->session->userdata('idpengguna');
+
+            // catat riwayat hapus penerimaan
+            $rsDetail = $this->db->query("select * from penerimaanbarangdetail where noterima='".$id."'");
+            foreach ($rsDetail->result() as $rowdetail) {
+                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$tahunanggaran."' AND kdruangan='".$kdruangan."' AND keybarang='".$rowdetail->keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+                $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
+                $riwayat = array(
+                    'tgltransaksi'   => $data->tglterima,
+                    'tglinsert'      => date('Y-m-d H:i:s'),
+                    'jenistransaksi' => 'hapus_penerimaan',
+                    'tahunanggaran'  => $tahunanggaran,
+                    'kdruangan'      => $kdruangan,
+                    'keybarang'      => $rowdetail->keybarang,
+                    'qty'            => -$rowdetail->qtyterima,
+                    'stoksebelum'    => $stoksebelum,
+                    'stoksesudah'    => $stoksebelum - $rowdetail->qtyterima,
+                    'idpengguna'     => $idpengguna
+                );
+                $this->db->insert('riwayatstokbarang', $riwayat);
+            }
+
             $this->db->query('delete from penerimaanbarangdetail where noterima="'.$id.'"');
 
             $this->db->where('noterima', $id);		
@@ -128,6 +151,27 @@ class Pembelianbarang_model extends CI_Model {
 
             $this->db->insert_batch('penerimaanbarangdetail', $arraydetail);
 
+            // catat riwayat penerimaan
+            foreach ($arraydetail as $detail) {
+                $keybarang = $detail['keybarang'];
+                $qty       = $detail['qtyterima'];
+                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$arrayhead['tahunanggaran']."' AND kdruangan='".$arrayhead['kdruangan']."' AND keybarang='".$keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+                $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
+                $riwayat = array(
+                    'tgltransaksi'   => $arrayhead['tglterima'],
+                    'tglinsert'      => date('Y-m-d H:i:s'),
+                    'jenistransaksi' => 'penerimaan',
+                    'tahunanggaran'  => $arrayhead['tahunanggaran'],
+                    'kdruangan'      => $arrayhead['kdruangan'],
+                    'keybarang'      => $keybarang,
+                    'qty'            => $qty,
+                    'stoksebelum'    => $stoksebelum,
+                    'stoksesudah'    => $stoksebelum + $qty,
+                    'idpengguna'     => $arrayhead['idpengguna']
+                );
+                $this->db->insert('riwayatstokbarang', $riwayat);
+            }
+
             $this->App->riwayatAktifitas($arrayhead, 'penerimaanbarang', 'simpanPenerimaanBarang');
 
             if ($this->db->trans_status() === FALSE) {
@@ -154,14 +198,59 @@ class Pembelianbarang_model extends CI_Model {
     {
         try {
             $this->db->trans_begin();
-            
+
+            $dataLama = $this->get_by_id($noterima)->row();
+            $kdruangan = $dataLama->kdruangan;
+            $tahunanggaran = $dataLama->tahunanggaran;
+            $idpengguna = $arrayhead['idpengguna'];
+
+            // catat pembatalan detail lama
+            $rsDetailLama = $this->db->query("select * from penerimaanbarangdetail where noterima='".$noterima."'");
+            foreach ($rsDetailLama->result() as $rowdetail) {
+                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$tahunanggaran."' AND kdruangan='".$kdruangan."' AND keybarang='".$rowdetail->keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+                $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
+                $riwayat = array(
+                    'tgltransaksi'   => $arrayhead['tglterima'],
+                    'tglinsert'      => date('Y-m-d H:i:s'),
+                    'jenistransaksi' => 'edit_penerimaan',
+                    'tahunanggaran'  => $tahunanggaran,
+                    'kdruangan'      => $kdruangan,
+                    'keybarang'      => $rowdetail->keybarang,
+                    'qty'            => -$rowdetail->qtyterima,
+                    'stoksebelum'    => $stoksebelum,
+                    'stoksesudah'    => $stoksebelum - $rowdetail->qtyterima,
+                    'idpengguna'     => $idpengguna
+                );
+                $this->db->insert('riwayatstokbarang', $riwayat);
+            }
+
             $this->db->where('noterima', $noterima);
             $this->db->update('penerimaanbarang', $arrayhead);
-
 
             $this->db->query('delete from penerimaanbarangdetail where noterima="'.$noterima.'"');
 
             $this->db->insert_batch('penerimaanbarangdetail', $arraydetail);
+
+            // catat penambahan detail baru
+            foreach ($arraydetail as $detail) {
+                $keybarang = $detail['keybarang'];
+                $qty       = $detail['qtyterima'];
+                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$tahunanggaran."' AND kdruangan='".$kdruangan."' AND keybarang='".$keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+                $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
+                $riwayat = array(
+                    'tgltransaksi'   => $arrayhead['tglterima'],
+                    'tglinsert'      => date('Y-m-d H:i:s'),
+                    'jenistransaksi' => 'edit_penerimaan',
+                    'tahunanggaran'  => $tahunanggaran,
+                    'kdruangan'      => $kdruangan,
+                    'keybarang'      => $keybarang,
+                    'qty'            => $qty,
+                    'stoksebelum'    => $stoksebelum,
+                    'stoksesudah'    => $stoksebelum + $qty,
+                    'idpengguna'     => $idpengguna
+                );
+                $this->db->insert('riwayatstokbarang', $riwayat);
+            }
 
             $this->App->riwayatAktifitas($arrayhead, 'penerimaanbarang', 'updatePenerimaanBarang');
         

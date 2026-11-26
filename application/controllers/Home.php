@@ -32,7 +32,11 @@ class Home extends MY_Controller {
 		$data['jumlahsekolah'] = $this->db->query("select count(*) as jumlahsekolah from ruangan where statusaktif='1'")->row()->jumlahsekolah;
 		$data['jumlahpengguna'] = $this->db->query("select count(*) as jumlahpengguna from pengguna where akseslevel<>'9'")->row()->jumlahpengguna;
 		$data['menu'] = 'home';	
-		$this->load->view('home', $data);
+		if ($this->session->userdata('akseslevel') != '1') {
+			$this->load->view('home', $data);
+		} else {
+			$this->load->view('home_ruangan', $data);
+		}
 	}
 
 

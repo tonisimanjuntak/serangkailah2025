@@ -259,7 +259,7 @@ if (in_array($menu, $menudropdown)) {
 
 
 <?php
-$menudropdown = array('bataspenginputan', 'pengaturanttd', 'migrasibarang', 'defaultsekolah');
+$menudropdown = array('bataspenginputan', 'pengaturanttd', 'migrasibarang', 'defaultsekolah', 'recountstok');
 if (in_array($menu, $menudropdown)) {
     $dropdownselected = true;
 } else {
@@ -301,6 +301,13 @@ if (in_array($menu, $menudropdown)) {
                 <a href="<?php echo (site_url('pengaturan/migrasibarang')) ?>" class="nav-link <?php echo ($menu == 'migrasibarang') ? 'active' : '' ?>">
                   <i class="far fa-circle nav-icon"></i>
                   <p>Migrasi Kode Barang</p>
+                </a>
+              </li>
+
+              <li class="nav-item">
+                <a href="<?php echo (site_url('pengaturan/recountstok')) ?>" class="nav-link <?php echo ($menu == 'recountstok') ? 'active' : '' ?>">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Reccount Stok</p>
                 </a>
               </li>
               <?php }?>

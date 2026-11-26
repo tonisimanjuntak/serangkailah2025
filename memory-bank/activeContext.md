@@ -7,15 +7,23 @@
 ---
 
 ## 1. Fokus Saat Ini (Current Work)
-- Inisialisasi struktur dokumentasi Memory Bank terpadu di folder `memory-bank/`.
-- Memastikan seluruh panduan arsitektur, konvensi template dokumen, dan panduan generasi laporan terstandarisasi sebagai single source of truth untuk AI assistant.
-- Evaluasi kesiapan modul laporan persediaan dan kartu stok.
+- Pembuatan menu dan fitur "Reccount Stok" pada modul Pengaturan di bawah Migrasi Kode Barang.
+- Fitur "Hitung Ulang Riwayat Stok" untuk menghapus dan mencatat ulang baris mutasi `riwayatstokbarang` berdasarkan seluruh transaksi (saldo awal, penerimaan, pemakaian) secara kronologis sesuai tahun anggaran aktif.
+- Pembaruan tampilan visual halaman login (`application/views/login.php`) dengan tema modern, floating glassmorphism card di sisi kiri-tengah berlatar gambar `images/bgloginnew.jfif`.
+- Backup file login asli tersimpan di `application/views/login_backup.php`.
 
 <!-- UPDATE: Perbarui saat beralih ke tugas teknis baru -->
 
 ---
 
 ## 2. Perubahan Terbaru (Changelog)
+- **2026-11-26:** Pemisahan view dashboard `Home` per hak akses pengguna: logika pengecekan `akseslevel != '1'` dipindahkan ke controller `application/controllers/Home.php`, view `application/views/home.php` difokuskan untuk admin/level non-1, dan view baru `application/views/home_ruangan.php` dibuat khusus untuk pengguna ruangan (`akseslevel == '1'`).
+- **2026-10-29:** Penambahan menu "Reccount Stok" di bawah "Migrasi Kode Barang" pada `application/views/template/sidemenu.php` (khusus level admin 9).
+- **2026-10-29:** Pembuatan view `application/views/pengaturan/recountstok.php` dengan UI card tools penyesuaian stok, konfirmasi SweetAlert dialog, serta tombol "Hitung Ulang Riwayat Stok".
+- **2026-10-29:** Penambahan method `recountstok()` dan endpoint AJAX `hitung_ulang_riwayat_stok()` pada controller `application/controllers/Pengaturan.php`.
+- **2026-10-29:** Penambahan fungsi `get_total_riwayat_stok($tahunanggaran)` dan `hitung_ulang_riwayat_stok($tahunanggaran)` pada model `application/models/Pengaturan_model.php` dengan transaksi database terproteksi, kalkulasi kronologis per ruangan & barang, serta batch insert.
+- **2026-10-29:** Implementasi ulang halaman login modern di `application/views/login.php` menggunakan background `images/bgloginnew.jfif`. Form login dibuat sebagai card elegan semi-transparan (glassmorphism teal/cyan glow) dengan logo Tut Wuri Handayani, toggle password eye, Google reCAPTCHA, dan responsivitas mobile.
+- **2026-10-29:** Backup file login asli ke `application/views/login_backup.php`.
 - **2026-10-29:** Konfigurasi `.github/copilot-instructions.md` untuk mengarahkan AI selalu membaca Memory Bank.
 - **2026-10-29:** Pembuatan fondasi Memory Bank (`projectbrief.md`, `productContext.md`, `systemPatterns.md`, `techContext.md`).
 - **2026-10-29:** Penyusunan panduan kondisional generasi laporan PDF dan konvensi template cetak.

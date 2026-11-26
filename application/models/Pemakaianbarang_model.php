@@ -161,7 +161,7 @@ class Pemakaianbarang_model extends CI_Model {
             $this->db->trans_begin();
             
             //update stok fifo
-            $this->kembalikan_stok_penerimaan($nokeluar);
+            $this->kembalikan_stok_penerimaan($nokeluar, 'edit_pemakaian');
             $this->kurangi_stok_penerimaan($arrayhead, $arraydetail);
 
             $this->db->where('nokeluar', $nokeluar);
@@ -197,11 +197,29 @@ class Pemakaianbarang_model extends CI_Model {
         $nokeluar           = $arrayhead['nokeluar'];
         $tahunanggaran      = $arrayhead['tahunanggaran'];
         $kdruangan          = $this->session->userdata('kdruangan');
+        $idpengguna         = $arrayhead['idpengguna'];
 
         foreach ($arraydetail as $row) {
 
             $keybarang = $row['keybarang'];
             $qtykeluar = $row['qtykeluar'];
+
+            // catat riwayat pemakaian stok per barang
+            $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$tahunanggaran."' AND kdruangan='".$kdruangan."' AND keybarang='".$keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+            $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
+            $riwayat = array(
+                'tgltransaksi'   => $arrayhead['tglkeluar'],
+                'tglinsert'      => date('Y-m-d H:i:s'),
+                'jenistransaksi' => 'pemakaian',
+                'tahunanggaran'  => $tahunanggaran,
+                'kdruangan'      => $kdruangan,
+                'keybarang'      => $keybarang,
+                'qty'            => -$qtykeluar,
+                'stoksebelum'    => $stoksebelum,
+                'stoksesudah'    => $stoksebelum - $qtykeluar,
+                'idpengguna'     => $idpengguna
+            );
+            $this->db->insert('riwayatstokbarang', $riwayat);
 
             //update stok fifo
             while ($qtykeluar > 0) {
@@ -274,8 +292,36 @@ class Pemakaianbarang_model extends CI_Model {
     }
 
 
-    function kembalikan_stok_penerimaan($nokeluar)
+    function kembalikan_stok_penerimaan($nokeluar, $jenistransaksi = 'hapus_pemakaian')
     {
+        $head = $this->db->query("select * from pengeluaranbarang where nokeluar='".$nokeluar."'")->row();
+        if ($head) {
+            $tahunanggaran = $head->tahunanggaran;
+            $kdruangan     = $head->kdruangan;
+            $tgltransaksi  = $head->tglkeluar;
+            $idpengguna    = $this->session->userdata('idpengguna');
+
+            // catat riwayat pengembalian per keybarang
+            $rsDetail = $this->db->query("select keybarang, sum(qtykeluar) as totalqty from pengeluaranbarangdetail where nokeluar='".$nokeluar."' group by keybarang");
+            foreach ($rsDetail->result() as $rowdetail) {
+                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$tahunanggaran."' AND kdruangan='".$kdruangan."' AND keybarang='".$rowdetail->keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+                $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
+                $riwayat = array(
+                    'tgltransaksi'   => $tgltransaksi,
+                    'tglinsert'      => date('Y-m-d H:i:s'),
+                    'jenistransaksi' => $jenistransaksi,
+                    'tahunanggaran'  => $tahunanggaran,
+                    'kdruangan'      => $kdruangan,
+                    'keybarang'      => $rowdetail->keybarang,
+                    'qty'            => $rowdetail->totalqty,
+                    'stoksebelum'    => $stoksebelum,
+                    'stoksesudah'    => $stoksebelum + $rowdetail->totalqty,
+                    'idpengguna'     => $idpengguna
+                );
+                $this->db->insert('riwayatstokbarang', $riwayat);
+            }
+        }
+
         $rsbarangkeluar = $this->db->query("
                     select * from pengeluaranbarangdetail_noterima where nokeluar='".$nokeluar."'
                 ");
