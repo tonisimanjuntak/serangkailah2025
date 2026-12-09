@@ -464,8 +464,9 @@
                       });
                     // alert('Simpan data berhasil!');
                 }else{
-                  console.log(result.message);
-                  swal("Gagal!", "Gagal simpan data!", "warning");
+                  var errMsg = result.message || result.msg || "Gagal simpan data!";
+                  console.log(errMsg);
+                  swal("Gagal!", errMsg, "warning");
                   $('#simpan').attr("disabled", false);
                   // alert(result.message);
                 }

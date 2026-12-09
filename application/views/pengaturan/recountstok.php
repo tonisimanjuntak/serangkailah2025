@@ -86,22 +86,33 @@ $this->load->view('template/sidemenu');
                   </div>
                 </div>
 
-                <!-- Tool 2: Placeholder Tools Lainnya -->
+                <!-- Tool 2: Sinkronisasi Stok Penerimaan (FIFO) -->
                 <div class="col-lg-5 col-md-12 mb-4">
-                  <div class="card card-outline card-secondary h-100 shadow-sm">
+                  <div class="card card-outline card-info h-100 shadow-sm">
                     <div class="card-header bg-light">
-                      <h5 class="card-title font-weight-bold text-secondary mb-0">
-                        <i class="fas fa-sliders-h mr-2"></i> Tools Penyesuaian Lainnya
+                      <h5 class="card-title font-weight-bold text-dark mb-0">
+                        <i class="fas fa-sync-alt text-info mr-2"></i> Sinkronisasi Stok Penerimaan (FIFO)
                       </h5>
                     </div>
-                    <div class="card-body d-flex flex-column justify-content-center text-center p-4">
-                      <div class="mb-3">
-                        <i class="fas fa-cogs fa-3x text-muted"></i>
-                      </div>
-                      <h6 class="font-weight-bold text-muted">Fitur Penyesuaian Tambahan</h6>
-                      <p class="text-muted text-sm mb-0">
-                        Wadah untuk tools penyesuaian stok lainnya (sinkronisasi fisik, koreksi opname, dll.) akan ditambahkan di sini sesuai kebutuhan.
+                    <div class="card-body">
+                      <p class="text-muted">
+                        Fungsi ini menyelaraskan kolom <code>penerimaanbarangdetail.stokbarang</code> dan <code>pengeluaranbarangdetail_noterima</code> secara FIFO terhadap total transaksi pada <strong>Tahun Anggaran <?php echo $tahunanggaran; ?></strong>.
                       </p>
+
+                      <div class="bg-light p-3 rounded mb-3 border">
+                        <div class="d-flex justify-content-between align-items-center">
+                          <span><i class="fas fa-exclamation-circle text-secondary mr-2"></i>Barang Selisih Saat Ini:</span>
+                          <span class="badge <?php echo ($total_selisih > 0) ? 'badge-danger' : 'badge-success'; ?> px-3 py-2 text-sm" id="lblTotalSelisih">
+                            <?php echo number_format($total_selisih, 0, ',', '.'); ?> item
+                          </span>
+                        </div>
+                      </div>
+
+                      <div class="mt-4">
+                        <button type="button" id="btnSinkronStok" class="btn btn-info btn-lg font-weight-bold">
+                          <i class="fas fa-sync-alt mr-2"></i> Sinkronisasi Stok Penerimaan
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -165,6 +176,55 @@ $this->load->view('template/sidemenu');
           .fail(function(xhr, status, error) {
             swal("Error!", "Terjadi kesalahan sistem saat memproses data (" + error + ").", "error");
             $btn.prop('disabled', false).html('<i class="fas fa-calculator mr-2"></i> Hitung Ulang Riwayat Stok');
+          });
+        }
+      });
+    });
+
+    $('#btnSinkronStok').click(function(e) {
+      e.preventDefault();
+
+      swal({
+        title: "Konfirmasi Sinkronisasi Stok?",
+        text: "Stok penerimaan (penerimaanbarangdetail.stokbarang) dan alokasi FIFO (pengeluaranbarangdetail_noterima) yang selisih pada Tahun Anggaran " + tahunanggaran + " akan diselaraskan ulang. Lanjutkan?",
+        icon: "warning",
+        buttons: {
+          cancel: "Batal",
+          catch: {
+            text: "Ya, Sinkronkan!",
+            value: "lanjutkan",
+          },
+        },
+        dangerMode: true,
+      })
+      .then((value) => {
+        if (value == "lanjutkan") {
+          var $btn = $('#btnSinkronStok');
+          $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-2"></i> Sedang Memproses...');
+
+          $.ajax({
+            url: '<?php echo site_url("pengaturan/sinkronisasi_stok_penerimaan") ?>',
+            type: 'POST',
+            dataType: 'json',
+          })
+          .done(function(res) {
+            if (res && res.success) {
+              swal({
+                title: "Berhasil!",
+                text: res.message,
+                icon: "success",
+              }).then(function() {
+                location.reload();
+              });
+            } else {
+              var errMsg = (res && res.message) ? res.message : "Gagal menyinkronkan stok penerimaan.";
+              swal("Gagal!", errMsg, "error");
+              $btn.prop('disabled', false).html('<i class="fas fa-sync-alt mr-2"></i> Sinkronisasi Stok Penerimaan');
+            }
+          })
+          .fail(function(xhr, status, error) {
+            swal("Error!", "Terjadi kesalahan sistem saat memproses data (" + error + ").", "error");
+            $btn.prop('disabled', false).html('<i class="fas fa-sync-alt mr-2"></i> Sinkronisasi Stok Penerimaan');
           });
         }
       });

@@ -120,21 +120,15 @@ class Saldoawal extends MY_Controller
             exit();
         }
 
+        $error_msg = '';
         if ($noterima == '') {
 
             $rsSaldoAwal = $this->db->query("
-				select * from v_saldoawal where kdruangan='$kdruangan' and tahunanggaran='$tahunanggaran'
-			");
+				select * from v_saldoawal where kdruangan=? and tahunanggaran=?
+			", array($kdruangan, $tahunanggaran));
 
-            if ($rsSaldoAwal->num_rows() > 1) {
-                $pesan = '<div>
-							<div class="alert alert-danger alert-dismissable">
-				                <button type="button" class="close" data-dismiss="alert" aria-hidden="true">x</button>
-				                <strong>Upss!</strong> Terjadi kesalahan, Coba ulangi kembali input saldo awal!
-						    </div>
-						</div>';
-                $this->session->set_flashdata('pesan', $pesan);
-                redirect(site_url());
+            if ($rsSaldoAwal->num_rows() > 0) {
+                echo json_encode(array('msg' => 'Saldo awal untuk tahun anggaran ini sudah ada, silakan refresh halaman!'));
                 exit();
             }
 
@@ -208,14 +202,18 @@ class Saldoawal extends MY_Controller
                 array_push($arraydetail, $detail);
             }
 
-            $simpan = $this->Saldoawal_model->update($arrayhead, $arraydetail, $noterima);
+            $simpan = $this->Saldoawal_model->update($arrayhead, $arraydetail, $noterima, $error_msg);
 
         }
 
         if (!$simpan) {
             //jika gagal
-            $eror = $this->db->error();
-            echo json_encode(array('msg' => 'Kode Eror: ' . $eror['code'] . ' ' . $eror['message']));
+            if (!empty($error_msg)) {
+                echo json_encode(array('msg' => $error_msg));
+            } else {
+                $eror = $this->db->error();
+                echo json_encode(array('msg' => 'Kode Eror: ' . $eror['code'] . ' ' . $eror['message']));
+            }
             exit();
         }
 

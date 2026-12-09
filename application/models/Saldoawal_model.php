@@ -89,17 +89,25 @@ class Saldoawal_model extends CI_Model {
     	$kdruangan 		= $this->session->userdata('kdruangan');
     	$idpengguna 	= $this->session->userdata('idpengguna');
 
-    	$rsSaldoAwal = $this->db->query("select * from v_saldoawal where kdruangan='$kdruangan' and tahunanggaran='$tahunanggaran' ");
+    	$rsSaldoAwal = $this->db->query("select * from v_saldoawal where kdruangan=? and tahunanggaran=?", array($kdruangan, $tahunanggaran));
     	if ($rsSaldoAwal->num_rows()>0) {
-    		
-	    	$this->db->trans_begin();
     		
     		$noterima = $rsSaldoAwal->row()->noterima;	
     		$tglterima = $rsSaldoAwal->row()->tglterima;
 
-            $rsDetail = $this->db->query("select * from penerimaanbarangdetail where noterima='$noterima'");
+            $cekPemakaian = $this->db->query("SELECT COUNT(*) AS cnt FROM pengeluaranbarangdetail_noterima WHERE noterima=?", array($noterima))->row()->cnt;
+            if ($cekPemakaian > 0) {
+                return [
+                    'status' => 'error',
+                    'message' => "Saldo awal sudah digunakan pada transaksi pemakaian, tidak dapat dihapus!"
+                ];
+            }
+
+	    	$this->db->trans_begin();
+
+            $rsDetail = $this->db->query("select * from penerimaanbarangdetail where noterima=?", array($noterima));
             foreach ($rsDetail->result() as $rowdetail) {
-                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$tahunanggaran."' AND kdruangan='".$kdruangan."' AND keybarang='".$rowdetail->keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran=? AND kdruangan=? AND keybarang=? ORDER BY idriwayat DESC LIMIT 1", array($tahunanggaran, $kdruangan, $rowdetail->keybarang))->row();
                 $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
                 $riwayat = array(
                     'tgltransaksi'   => $tglterima,
@@ -116,7 +124,7 @@ class Saldoawal_model extends CI_Model {
                 $this->db->insert('riwayatstokbarang', $riwayat);
             }
 
-	        $this->db->query('delete from penerimaanbarangdetail where noterima="'.$noterima.'"');
+	        $this->db->query('delete from penerimaanbarangdetail where noterima=?', array($noterima));
 	    	$this->db->where('noterima', $noterima);		
 	        $this->db->delete('penerimaanbarang');
 
@@ -144,14 +152,14 @@ class Saldoawal_model extends CI_Model {
 
         $this->db->insert('penerimaanbarang', $arrayhead);
 
-        $this->db->query('delete from penerimaanbarangdetail where noterima="'.$noterima.'"');
+        $this->db->query('delete from penerimaanbarangdetail where noterima=?', array($noterima));
 
         $this->db->insert_batch('penerimaanbarangdetail', $arraydetail);
 
         foreach ($arraydetail as $detail) {
             $keybarang = $detail['keybarang'];
             $qty       = $detail['qtyterima'];
-            $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$arrayhead['tahunanggaran']."' AND kdruangan='".$arrayhead['kdruangan']."' AND keybarang='".$keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+            $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran=? AND kdruangan=? AND keybarang=? ORDER BY idriwayat DESC LIMIT 1", array($arrayhead['tahunanggaran'], $arrayhead['kdruangan'], $keybarang))->row();
             $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
             $riwayat = array(
                 'tgltransaksi'   => $arrayhead['tglterima'],
@@ -177,18 +185,53 @@ class Saldoawal_model extends CI_Model {
         }
     }
 
-    public function update($arrayhead, $arraydetail, $noterima)
+    public function update($arrayhead, $arraydetail, $noterima, &$error_msg = '')
     {
     	$this->db->trans_begin();
 
-        $kdruangan = $this->session->userdata('kdruangan');
-        $tahunanggaran = $arrayhead['tahunanggaran'];
+        $headLama = $this->db->query("SELECT * FROM penerimaanbarang WHERE noterima=? FOR UPDATE", array($noterima))->row();
+        if (!$headLama) {
+            $this->db->trans_rollback();
+            $error_msg = 'Data saldo awal tidak ditemukan!';
+            return false;
+        }
+
+        $kdruangan = $headLama->kdruangan;
+        $tahunanggaran = $headLama->tahunanggaran;
         $idpengguna = $arrayhead['idpengguna'];
 
+        // Validasi terhadap barang yang sudah terpakai di pengeluaranbarangdetail_noterima
+        $rsTerpakai = $this->db->query("
+            SELECT keybarang, hargabelisatuan, SUM(qtykeluar) AS total_keluar
+            FROM pengeluaranbarangdetail_noterima
+            WHERE noterima = ?
+            GROUP BY keybarang, hargabelisatuan
+        ", array($noterima));
+
+        $newDetailMap = array();
+        foreach ($arraydetail as $detail) {
+            $mapKey = $detail['keybarang'] . '|' . (string)$detail['hargabelisatuan'];
+            $newDetailMap[$mapKey] = (int)$detail['qtyterima'];
+        }
+
+        foreach ($rsTerpakai->result() as $rowTerpakai) {
+            $mapKey = $rowTerpakai->keybarang . '|' . (string)$rowTerpakai->hargabelisatuan;
+            if (!isset($newDetailMap[$mapKey])) {
+                $this->db->trans_rollback();
+                $error_msg = 'Barang ' . $rowTerpakai->keybarang . ' (harga ' . number_format($rowTerpakai->hargabelisatuan) . ') sudah dipakai pada transaksi pemakaian sehingga tidak boleh dihapus atau diubah harganya!';
+                return false;
+            }
+            if ($newDetailMap[$mapKey] < (int)$rowTerpakai->total_keluar) {
+                $this->db->trans_rollback();
+                $error_msg = 'Qty barang ' . $rowTerpakai->keybarang . ' tidak boleh kurang dari jumlah yang sudah terpakai (' . $rowTerpakai->total_keluar . ')!';
+                return false;
+            }
+        }
+
         // catat pembatalan detail lama
-        $rsDetailLama = $this->db->query("select * from penerimaanbarangdetail where noterima='$noterima'");
+        $rsDetailLama = $this->db->query("select * from penerimaanbarangdetail where noterima=?", array($noterima));
         foreach ($rsDetailLama->result() as $rowdetail) {
-            $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$tahunanggaran."' AND kdruangan='".$kdruangan."' AND keybarang='".$rowdetail->keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+            $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran=? AND kdruangan=? AND keybarang=? ORDER BY idriwayat DESC LIMIT 1", array($tahunanggaran, $kdruangan, $rowdetail->keybarang))->row();
             $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
             $riwayat = array(
                 'tgltransaksi'   => $arrayhead['tglterima'],
@@ -209,7 +252,7 @@ class Saldoawal_model extends CI_Model {
         $this->db->update('penerimaanbarang', $arrayhead);
 
 
-        $this->db->query('delete from penerimaanbarangdetail where noterima="'.$noterima.'"');
+        $this->db->query('delete from penerimaanbarangdetail where noterima=?', array($noterima));
 
         $this->db->insert_batch('penerimaanbarangdetail', $arraydetail);
 
@@ -217,7 +260,7 @@ class Saldoawal_model extends CI_Model {
         foreach ($arraydetail as $detail) {
             $keybarang = $detail['keybarang'];
             $qty       = $detail['qtyterima'];
-            $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$tahunanggaran."' AND kdruangan='".$kdruangan."' AND keybarang='".$keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+            $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran=? AND kdruangan=? AND keybarang=? ORDER BY idriwayat DESC LIMIT 1", array($tahunanggaran, $kdruangan, $keybarang))->row();
             $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
             $riwayat = array(
                 'tgltransaksi'   => $arrayhead['tglterima'],
@@ -234,12 +277,18 @@ class Saldoawal_model extends CI_Model {
             $this->db->insert('riwayatstokbarang', $riwayat);
         }
 
-        $this->db->query("UPDATE penerimaanbarangdetail 
-                        JOIN pengeluaranbarangdetail_noterima ON pengeluaranbarangdetail_noterima.`noterima`=penerimaanbarangdetail.noterima
-                            AND pengeluaranbarangdetail_noterima.`keybarang`=penerimaanbarangdetail.keybarang
-                            AND pengeluaranbarangdetail_noterima.`hargabelisatuan` = penerimaanbarangdetail.hargabelisatuan
-                            SET penerimaanbarangdetail.stokbarang=penerimaanbarangdetail.stokbarang - pengeluaranbarangdetail_noterima.qtykeluar
-                            WHERE penerimaanbarangdetail.noterima='$noterima' ");
+        // Kurangi stokbarang dengan total akumulasi qtykeluar (SUM) per barang dan harga
+        $this->db->query("UPDATE penerimaanbarangdetail pbd
+                        JOIN (
+                            SELECT noterima, keybarang, hargabelisatuan, SUM(qtykeluar) AS total_keluar
+                            FROM pengeluaranbarangdetail_noterima
+                            WHERE noterima = ?
+                            GROUP BY noterima, keybarang, hargabelisatuan
+                        ) pkdn ON pkdn.noterima = pbd.noterima
+                            AND pkdn.keybarang = pbd.keybarang
+                            AND pkdn.hargabelisatuan = pbd.hargabelisatuan
+                        SET pbd.stokbarang = pbd.qtyterima - pkdn.total_keluar
+                        WHERE pbd.noterima = ?", array($noterima, $noterima));
 
         if ($this->db->trans_status() === FALSE){
                 $this->db->trans_rollback();

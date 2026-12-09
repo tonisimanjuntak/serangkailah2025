@@ -308,8 +308,30 @@ class Pengaturan extends CI_Controller
         $tahunanggaran = $this->session->userdata('tahunanggaran');
         $data['tahunanggaran'] = $tahunanggaran;
         $data['total_riwayat'] = $this->Pengaturan_model->get_total_riwayat_stok($tahunanggaran);
+        $data['total_selisih'] = $this->Pengaturan_model->get_total_selisih_stok($tahunanggaran);
         $data['menu']          = 'recountstok';
         $this->load->view('pengaturan/recountstok', $data);
+    }
+
+    public function sinkronisasi_stok_penerimaan()
+    {
+        $this->cek_akses();
+        $tahunanggaran = $this->session->userdata('tahunanggaran');
+        $result = $this->Pengaturan_model->sinkronisasi_stok_penerimaan($tahunanggaran);
+
+        if (!empty($result['success'])) {
+            $this->App->riwayatAktifitas(
+                array(
+                    'tahunanggaran' => $tahunanggaran,
+                    'fixed'         => $result['fixed']
+                ),
+                'penerimaanbarangdetail',
+                'sinkronisasi_stok_penerimaan'
+            );
+        }
+
+        header('Content-Type: application/json');
+        echo json_encode($result);
     }
 
     public function hitung_ulang_riwayat_stok()

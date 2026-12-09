@@ -88,15 +88,26 @@ class Pembelianbarang_model extends CI_Model {
         try {
             $this->db->trans_begin();
             
-            $data = $this->get_by_id($id)->row();
+            $data = $this->db->query("SELECT * FROM penerimaanbarang WHERE noterima=? FOR UPDATE", array($id))->row();
+            if (!$data) {
+                $this->db->trans_rollback();
+                return ['status' => 'error', 'message' => 'Data penerimaan tidak ditemukan!'];
+            }
+
+            $cekPemakaian = $this->db->query("SELECT COUNT(*) AS cnt FROM pengeluaranbarangdetail_noterima WHERE noterima=?", array($id))->row()->cnt;
+            if ($cekPemakaian > 0) {
+                $this->db->trans_rollback();
+                return ['status' => 'error', 'message' => 'Barang ini sudah digunakan tidak bisa dihapus lagi!'];
+            }
+
             $kdruangan = $data->kdruangan;
             $tahunanggaran = $data->tahunanggaran;
             $idpengguna = $this->session->userdata('idpengguna');
 
             // catat riwayat hapus penerimaan
-            $rsDetail = $this->db->query("select * from penerimaanbarangdetail where noterima='".$id."'");
+            $rsDetail = $this->db->query("select * from penerimaanbarangdetail where noterima=?", array($id));
             foreach ($rsDetail->result() as $rowdetail) {
-                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$tahunanggaran."' AND kdruangan='".$kdruangan."' AND keybarang='".$rowdetail->keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran=? AND kdruangan=? AND keybarang=? ORDER BY idriwayat DESC LIMIT 1", array($tahunanggaran, $kdruangan, $rowdetail->keybarang))->row();
                 $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
                 $riwayat = array(
                     'tgltransaksi'   => $data->tglterima,
@@ -113,7 +124,7 @@ class Pembelianbarang_model extends CI_Model {
                 $this->db->insert('riwayatstokbarang', $riwayat);
             }
 
-            $this->db->query('delete from penerimaanbarangdetail where noterima="'.$id.'"');
+            $this->db->query('delete from penerimaanbarangdetail where noterima=?', array($id));
 
             $this->db->where('noterima', $id);		
             $this->db->delete('penerimaanbarang');
@@ -147,7 +158,7 @@ class Pembelianbarang_model extends CI_Model {
 
             $this->db->insert('penerimaanbarang', $arrayhead);
 
-            $this->db->query('delete from penerimaanbarangdetail where noterima="'.$noterima.'"');
+            $this->db->query('delete from penerimaanbarangdetail where noterima=?', array($noterima));
 
             $this->db->insert_batch('penerimaanbarangdetail', $arraydetail);
 
@@ -155,7 +166,7 @@ class Pembelianbarang_model extends CI_Model {
             foreach ($arraydetail as $detail) {
                 $keybarang = $detail['keybarang'];
                 $qty       = $detail['qtyterima'];
-                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$arrayhead['tahunanggaran']."' AND kdruangan='".$arrayhead['kdruangan']."' AND keybarang='".$keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran=? AND kdruangan=? AND keybarang=? ORDER BY idriwayat DESC LIMIT 1", array($arrayhead['tahunanggaran'], $arrayhead['kdruangan'], $keybarang))->row();
                 $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
                 $riwayat = array(
                     'tgltransaksi'   => $arrayhead['tglterima'],
@@ -199,15 +210,32 @@ class Pembelianbarang_model extends CI_Model {
         try {
             $this->db->trans_begin();
 
-            $dataLama = $this->get_by_id($noterima)->row();
+            $dataLama = $this->db->query("SELECT * FROM penerimaanbarang WHERE noterima=? FOR UPDATE", array($noterima))->row();
+            if (!$dataLama) {
+                $this->db->trans_rollback();
+                return [
+                    'status' => 'error',
+                    'message' => "Data penerimaan tidak ditemukan!"
+                ];
+            }
+
+            $cekPemakaian = $this->db->query("SELECT COUNT(*) AS cnt FROM pengeluaranbarangdetail_noterima WHERE noterima=?", array($noterima))->row()->cnt;
+            if ($cekPemakaian > 0) {
+                $this->db->trans_rollback();
+                return [
+                    'status' => 'error',
+                    'message' => "Barang ini sudah digunakan pada transaksi pemakaian, tidak bisa diedit lagi!"
+                ];
+            }
+
             $kdruangan = $dataLama->kdruangan;
             $tahunanggaran = $dataLama->tahunanggaran;
             $idpengguna = $arrayhead['idpengguna'];
 
             // catat pembatalan detail lama
-            $rsDetailLama = $this->db->query("select * from penerimaanbarangdetail where noterima='".$noterima."'");
+            $rsDetailLama = $this->db->query("select * from penerimaanbarangdetail where noterima=?", array($noterima));
             foreach ($rsDetailLama->result() as $rowdetail) {
-                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$tahunanggaran."' AND kdruangan='".$kdruangan."' AND keybarang='".$rowdetail->keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran=? AND kdruangan=? AND keybarang=? ORDER BY idriwayat DESC LIMIT 1", array($tahunanggaran, $kdruangan, $rowdetail->keybarang))->row();
                 $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
                 $riwayat = array(
                     'tgltransaksi'   => $arrayhead['tglterima'],
@@ -227,7 +255,7 @@ class Pembelianbarang_model extends CI_Model {
             $this->db->where('noterima', $noterima);
             $this->db->update('penerimaanbarang', $arrayhead);
 
-            $this->db->query('delete from penerimaanbarangdetail where noterima="'.$noterima.'"');
+            $this->db->query('delete from penerimaanbarangdetail where noterima=?', array($noterima));
 
             $this->db->insert_batch('penerimaanbarangdetail', $arraydetail);
 
@@ -235,7 +263,7 @@ class Pembelianbarang_model extends CI_Model {
             foreach ($arraydetail as $detail) {
                 $keybarang = $detail['keybarang'];
                 $qty       = $detail['qtyterima'];
-                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran='".$tahunanggaran."' AND kdruangan='".$kdruangan."' AND keybarang='".$keybarang."' ORDER BY idriwayat DESC LIMIT 1")->row();
+                $stoksebelum = $this->db->query("SELECT stoksesudah FROM riwayatstokbarang WHERE tahunanggaran=? AND kdruangan=? AND keybarang=? ORDER BY idriwayat DESC LIMIT 1", array($tahunanggaran, $kdruangan, $keybarang))->row();
                 $stoksebelum = $stoksebelum ? $stoksebelum->stoksesudah : 0;
                 $riwayat = array(
                     'tgltransaksi'   => $arrayhead['tglterima'],

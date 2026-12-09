@@ -149,7 +149,7 @@ class Pembelianbarang extends MY_Controller {
 
 
 		if ($this->cek_pemakaian($id)) {
-			echo json_encode(array('message' => 'Barang ini sudah digunakan tidak bisa dihapus lagi! '.$hapus['message']));
+			echo json_encode(array('message' => 'Barang ini sudah digunakan tidak bisa dihapus lagi!'));
 			exit();
 		}
 
@@ -230,6 +230,10 @@ class Pembelianbarang extends MY_Controller {
 			$simpan  = $this->Pembelianbarang_model->simpan($arrayhead, $arraydetail, $noterima);
 		}else{
 
+			if ($this->cek_pemakaian($noterima)) {
+				echo json_encode(array('message' => 'Barang ini sudah digunakan pada transaksi pemakaian, tidak bisa diedit lagi!'));
+				exit();
+			}
 
 			$arrayhead = array(
 								'noterima' 					=> $noterima,

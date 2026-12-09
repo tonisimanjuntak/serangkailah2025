@@ -357,8 +357,8 @@
       for (var i = 0; i < isicolomn.length; i++) {
         for (var j = 0; j < isicolomn[i].length; j++) {            
           if (isicolomn[i][j] === keybarang) {
-              //swal("Sudah Ada", "Kode barang sudah ada!!", "warning");
-              //return false;
+              swal("Sudah Ada", "Kode barang sudah ada!!", "warning");
+              return false;
           }
         }
       };
@@ -457,8 +457,10 @@
                           window.location.href = "<?php echo(site_url('saldoawal')) ?>";
                       });
                 }else{
-                  console.log(result.msg);
-                  swal("Gagal!", "Gagal simpan data!", "warning");
+                  var errMsg = result.msg || result.message || "Gagal simpan data!";
+                  console.log(errMsg);
+                  swal("Gagal!", errMsg, "warning");
+                  $('#simpan').attr("disabled", false);
                 }
             })
             .fail(function(){
@@ -495,8 +497,9 @@
                       });
                     // alert('Simpan data berhasil!');
                 }else{
-                  console.log(result.msg);
-                  swal("Gagal!", "Gagal simpan data!", "warning");
+                  var errMsg = result.msg || result.message || "Gagal simpan data!";
+                  console.log(errMsg);
+                  swal("Gagal!", errMsg, "warning");
                   $('#simpan').attr("disabled", false);
                   // alert(result.msg);
                 }
