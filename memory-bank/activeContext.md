@@ -16,6 +16,7 @@
 ---
 
 ## 2. Perubahan Terbaru (Changelog)
+- **2026-12-12:** Pembaruan gambar background halaman login di `application/views/login.php` dari `images/bgloginnew.jfif` menjadi `images/bgloginnew2.jpeg`.
 - **2026-12-12:** Redesign Dashboard Home untuk Admin/Dinas/UPT & Sekolah:
   - Pembuatan backup sebelum modifikasi: `application/controllers/Home_backup.php`, `application/views/home_backup.php`, dan `application/views/home_ruangan_backup.php`.
   - Pembuatan `application/models/Home_model.php` untuk menyediakan ringkasan KPI keuangan & stok FIFO, tren bulanan 12 bulan, komposisi per kelompok barang, top 10 sekolah, riwayat aktivitas admin, kesiapan administrasi sekolah, 6 transaksi terakhir sekolah, dan daftar stok barang sekolah tanpa query lambat `v_lap_mutasi`.

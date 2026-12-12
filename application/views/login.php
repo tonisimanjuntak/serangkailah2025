@@ -349,7 +349,7 @@
 <body>
     <div class="login-viewport">
         <!-- Background Artwork -->
-        <img src="<?php echo base_url('images/bgloginnew.jfif'); ?>" alt="Background" class="bg-image">
+        <img src="<?php echo base_url('images/bgloginnew2.jpeg'); ?>" alt="Background" class="bg-image">
         <div class="bg-overlay"></div>
 
         <!-- Floating Card Form di sisi kiri tengah -->
