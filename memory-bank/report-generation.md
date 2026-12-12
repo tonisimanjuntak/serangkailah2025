@@ -19,9 +19,12 @@
 ---
 
 ## 2. Daftar Jenis Laporan
-- **Laporan Stok FIFO** – `laporan/laporanpemakaian/cetak`
+- **Laporan Stok FIFO** – `laporan/laporanstokfifo/cetak`
+- **Laporan Pembelian Barang** – `laporan/laporanpembelian/cetak`
+- **Laporan Pemakaian Barang** – `laporan/laporanpemakaian/cetak`
 - **Daftar Mutasi Persediaan** – `laporan/daftarmutasipersediaan/cetak`
 - **Laporan Mutasi FIFO Grouping** – `laporan/daftarmutasipersediaan/cetak_fifo_grouping`
+- **Laporan BA Persediaan (Berita Acara Persediaan)** – `laporan/bapersediaan/cetak` & `laporan/bapersediaan/excel`
 - **Laporan Rekapitulasi Tahunan** – (belum ada, placeholder).
 
 ---

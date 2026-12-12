@@ -1,22 +1,32 @@
 # Active Context
 
-> **Terakhir Diperbarui:** 2026-10-29  
+> **Terakhir Diperbarui:** 2026-12-12  
 > **Status:** Aktif  
 > **Peran Dokumen:** Catatan konteks dinamis mengenai fokus pekerjaan, status terkini, dan panduan kerja aktif.
 
 ---
 
 ## 1. Fokus Saat Ini (Current Work)
-- Pembuatan menu dan fitur "Reccount Stok" pada modul Pengaturan di bawah Migrasi Kode Barang.
-- Fitur "Hitung Ulang Riwayat Stok" untuk menghapus dan mencatat ulang baris mutasi `riwayatstokbarang` berdasarkan seluruh transaksi (saldo awal, penerimaan, pemakaian) secara kronologis sesuai tahun anggaran aktif.
-- Pembaruan tampilan visual halaman login (`application/views/login.php`) dengan tema modern, floating glassmorphism card di sisi kiri-tengah berlatar gambar `images/bgloginnew.jfif`.
-- Backup file login asli tersimpan di `application/views/login_backup.php`.
+- Perancangan ulang halaman dashboard `Home` untuk user **Admin/Dinas/UPT** (`application/views/home.php`) dan user **Sekolah** (`application/views/home_ruangan.php`) agar lebih informatif, elegan, dan responsif.
+- Optimasi query dashboard pada model baru `application/models/Home_model.php` (agregasi langsung dari `penerimaanbarangdetail`, `pengeluaranbarangdetail`, dan `pengeluaranbarangdetail_noterima` untuk menghindari ketergantungan pada view cross-join `v_lap_mutasi`).
+- Pembuatan file backup dashboard sebelum perubahan (`Home_backup.php`, `home_backup.php`, `home_ruangan_backup.php`).
 
 <!-- UPDATE: Perbarui saat beralih ke tugas teknis baru -->
 
 ---
 
 ## 2. Perubahan Terbaru (Changelog)
+- **2026-12-12:** Redesign Dashboard Home untuk Admin/Dinas/UPT & Sekolah:
+  - Pembuatan backup sebelum modifikasi: `application/controllers/Home_backup.php`, `application/views/home_backup.php`, dan `application/views/home_ruangan_backup.php`.
+  - Pembuatan `application/models/Home_model.php` untuk menyediakan ringkasan KPI keuangan & stok FIFO, tren bulanan 12 bulan, komposisi per kelompok barang, top 10 sekolah, riwayat aktivitas admin, kesiapan administrasi sekolah, 6 transaksi terakhir sekolah, dan daftar stok barang sekolah tanpa query lambat `v_lap_mutasi`.
+  - Pembaruan `application/controllers/Home.php` untuk memuat `Home_model` dan menyuplai seluruh data analitik ke view masing-masing hak akses.
+  - Desain ulang `application/views/home.php` (Admin/Dinas/UPT) dengan hero banner, quick actions, 8 KPI cards, grafik Chart.js v2.9.3 (tren bulanan & komposisi kelompok), tabel top 10 sekolah, status kontrol periode input, dan timeline aktivitas terbaru.
+  - Desain ulang `application/views/home_ruangan.php` (User Sekolah) dengan hero banner status input, quick actions, notifikasi batas waktu input, 4 KPI cards, grafik Chart.js v2.9.3, checklist kesiapan administrasi sekolah (Saldo Awal, TTD Kepala Sekolah, TTD Pengurus Barang), 6 transaksi terakhir, serta DataTable stok persediaan dengan filter status stok.
+- **2026-12-12:** Penambahan Laporan BA Persediaan (Berita Acara Persediaan):
+  - Penambahan query `get_bapersediaan($tahunanggaran, $kdruangan, $tglpersediaan)` di `application/models/Laporan_model.php` yang menghitung `SUM(qty)` dari `riwayatstokbarang` s/d tanggal persediaan (menampilkan seluruh barang yang pernah bertransaksi termasuk sisa stok `0`) dan mengambil `hargabelisatuan` terakhir s/d tanggal persediaan dari `penerimaanbarangdetail`.
+  - Penambahan method `bapersediaan()` dan `bapersediaan_cetak()` di `application/controllers/Laporan.php` dengan penegakan filter sekolah sesuai `akseslevel` sesi dan pengelompokan data per `kdkelompok`.
+  - Pembuatan view filter `application/views/laporan/bapersediaan/index.php`, template PDF TCPDF `application/views/laporan/bapersediaan/cetak.php`, dan ekspor Excel `application/views/laporan/bapersediaan/excel.php`.
+  - Penambahan item menu `Laporan BA Persediaan` pada `application/views/template/sidemenu.php`.
 - **2026-11-26:** Pemisahan view dashboard `Home` per hak akses pengguna: logika pengecekan `akseslevel != '1'` dipindahkan ke controller `application/controllers/Home.php`, view `application/views/home.php` difokuskan untuk admin/level non-1, dan view baru `application/views/home_ruangan.php` dibuat khusus untuk pengguna ruangan (`akseslevel == '1'`).
 - **2026-10-29:** Penambahan menu "Reccount Stok" di bawah "Migrasi Kode Barang" pada `application/views/template/sidemenu.php` (khusus level admin 9).
 - **2026-10-29:** Pembuatan view `application/views/pengaturan/recountstok.php` dengan UI card tools penyesuaian stok, konfirmasi SweetAlert dialog, serta tombol "Hitung Ulang Riwayat Stok".

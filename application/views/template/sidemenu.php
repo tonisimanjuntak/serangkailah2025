@@ -198,7 +198,7 @@ if (in_array($menu, $menudropdown)) {
 
 
           <?php
-$menudropdown = array('laporanstokfifo', 'laporanpembelian', 'laporanpemakaian', 'daftarmutasipersediaan', 'kartustok');
+$menudropdown = array('laporanstokfifo', 'laporanpembelian', 'laporanpemakaian', 'daftarmutasipersediaan', 'kartustok', 'laporanbapersediaan');
 if (in_array($menu, $menudropdown)) {
     $dropdownselected = true;
 } else {
@@ -248,6 +248,13 @@ if (in_array($menu, $menudropdown)) {
                 <a href="<?php echo (site_url('kartustok')) ?>" class="nav-link <?php echo ($menu == 'kartustok') ? 'active' : '' ?>">
                   <i class="far fa-circle nav-icon"></i>
                   <p>Kartu Persediaan</p>
+                </a>
+              </li>
+
+              <li class="nav-item">
+                <a href="<?php echo (site_url('laporan/bapersediaan')) ?>" class="nav-link <?php echo ($menu == 'laporanbapersediaan') ? 'active' : '' ?>">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Laporan BA Persediaan</p>
                 </a>
               </li>
 

@@ -379,6 +379,100 @@ class Laporan extends CI_Controller {
 
 	}
 
+	public function bapersediaan()
+	{
+		$data['tglpersediaan'] = date('Y-m-d');
+		$data['akseslevel']    = $this->session->userdata('akseslevel');
+		$data['menu']          = 'laporanbapersediaan';
+		$this->load->view('laporan/bapersediaan/index', $data);
+	}
+
+	public function bapersediaan_cetak()
+	{
+		error_reporting(0);
+		$this->load->library('Pdf');
+
+		$jenislaporan  = $this->uri->segment(3);
+		$tglraw        = $this->uri->segment(4);
+		$kdruangan     = $this->uri->segment(5);
+
+		$tglpersediaan = (!empty($tglraw) && strtotime($tglraw)) ? date('Y-m-d', strtotime($tglraw)) : date('Y-m-d');
+		$akseslevel    = $this->session->userdata('akseslevel');
+		$tahunanggaran = $this->session->userdata('tahunanggaran');
+
+		if ($akseslevel == '1') {
+			$kdruangan = $this->session->userdata('kdruangan');
+		}
+
+		if (empty($kdruangan) || $kdruangan == '-') {
+			$pesan = '<div class="alert alert-warning alert-dismissable"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">x</button>Nama sekolah belum dipilih!</div>';
+			$this->session->set_flashdata('pesan', $pesan);
+			redirect('laporan/bapersediaan');
+			exit();
+		}
+
+		$whereRuangan = array('kdruangan' => $kdruangan);
+		if ($akseslevel == '2') {
+			$whereRuangan['kdupt'] = $this->session->userdata('kdupt');
+		}
+		$rowruangan = $this->db->get_where('ruangan', $whereRuangan)->row();
+		if (!$rowruangan) {
+			$pesan = '<div class="alert alert-danger alert-dismissable"><button type="button" class="close" data-dismiss="alert" aria-hidden="true">x</button>Data sekolah tidak ditemukan atau tidak memiliki akses!</div>';
+			$this->session->set_flashdata('pesan', $pesan);
+			redirect('laporan/bapersediaan');
+			exit();
+		}
+
+		$rslaporan = $this->Laporan_model->get_bapersediaan($tahunanggaran, $kdruangan, $tglpersediaan);
+		$kelompok_list = array();
+		$total_keseluruhan = 0;
+
+		if ($rslaporan->num_rows() > 0) {
+			foreach ($rslaporan->result() as $row) {
+				$kdkelompok = $row->kdkelompok;
+				if (!isset($kelompok_list[$kdkelompok])) {
+					$kelompok_list[$kdkelompok] = array(
+						'kdkelompok'   => $kdkelompok,
+						'namakelompok' => $row->namakelompok,
+						'subtotal'     => 0,
+						'items'        => array(),
+					);
+				}
+
+				$volume      = (int)$row->volume;
+				$hargasatuan = (float)$row->hargasatuan;
+				$jumlahharga = $volume * $hargasatuan;
+
+				$kelompok_list[$kdkelompok]['items'][] = (object)array(
+					'namabarang'  => $row->namabarang,
+					'volume'      => $volume,
+					'satuan'      => $row->satuan,
+					'hargasatuan' => $hargasatuan,
+					'jumlahharga' => $jumlahharga,
+					'ket'         => '',
+				);
+				$kelompok_list[$kdkelompok]['subtotal'] += $jumlahharga;
+				$total_keseluruhan += $jumlahharga;
+			}
+		}
+
+		$data['kelompok_list']     = $kelompok_list;
+		$data['total_keseluruhan'] = $total_keseluruhan;
+		$data['tglpersediaan']     = $tglpersediaan;
+		$data['tahunanggaran']     = $tahunanggaran;
+		$data['kdruangan']         = $kdruangan;
+		$data['namaruangan']       = strtoupper($rowruangan->namaruangan);
+		$data['alamatruangan']     = $rowruangan->alamat;
+		$data['ttd_ks']            = $this->db->query("SELECT * FROM penandatangan WHERE kdruangan = ? AND kdttd = 'KS' ORDER BY statusaktif DESC, idpenandatangan DESC LIMIT 1", array($kdruangan))->row();
+		$data['ttd_pb']            = $this->db->query("SELECT * FROM penandatangan WHERE kdruangan = ? AND kdttd = 'PB' ORDER BY statusaktif DESC, idpenandatangan DESC LIMIT 1", array($kdruangan))->row();
+
+		if ($jenislaporan == 'cetak') {
+			$this->load->view('laporan/bapersediaan/cetak', $data);
+		} else {
+			$this->load->view('laporan/bapersediaan/excel', $data);
+		}
+	}
+
 
 }
 

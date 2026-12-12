@@ -7,7 +7,7 @@ class Home extends MY_Controller {
 	{
 		parent::__construct();
 		$this->is_login();
-		//Do your magic here
+		$this->load->model('Home_model');
 	}
 
 	public function is_login()
@@ -23,18 +23,43 @@ class Home extends MY_Controller {
     
 	public function index()
 	{
-		$rsPerruangan = $this->db->query("
-            select * from bataswaktuperruangan where kdruangan='".$this->session->userdata('kdruangan')."'
-        ");
-		$data['rsPerruangan'] = $rsPerruangan;
-		$data['rowpengaturan'] = $this->db->query("select * from pengaturan")->row();
-		$data['jumlahupt'] = $this->db->query("select count(*) as jumlahupt from upt")->row()->jumlahupt;
-		$data['jumlahsekolah'] = $this->db->query("select count(*) as jumlahsekolah from ruangan where statusaktif='1'")->row()->jumlahsekolah;
-		$data['jumlahpengguna'] = $this->db->query("select count(*) as jumlahpengguna from pengguna where akseslevel<>'9'")->row()->jumlahpengguna;
-		$data['menu'] = 'home';	
-		if ($this->session->userdata('akseslevel') != '1') {
+		$tahunanggaran = $this->session->userdata('tahunanggaran');
+		$akseslevel    = $this->session->userdata('akseslevel');
+		$kdruangan     = $this->session->userdata('kdruangan');
+		$kdupt         = ($akseslevel == '2') ? $this->session->userdata('kdupt') : '';
+
+		$rsPerruangan = $this->db->query(
+			"SELECT * FROM bataswaktuperruangan WHERE kdruangan = ?",
+			array($kdruangan)
+		);
+
+		$data['rsPerruangan']       = $rsPerruangan;
+		$data['rowpengaturan']      = $this->db->query("SELECT * FROM pengaturan LIMIT 1")->row();
+		$data['is_batas_terlewati'] = $this->isBatasPenginputan();
+		$data['tahunanggaran']      = $tahunanggaran;
+		$data['akseslevel']         = $akseslevel;
+		$data['menu']               = 'home';
+
+		if ($akseslevel != '1') {
+			$summary = $this->Home_model->get_admin_summary($tahunanggaran, $kdupt);
+			$data['jumlahupt']         = $summary['jumlahupt'];
+			$data['jumlahsekolah']     = $summary['jumlahsekolah'];
+			$data['jumlahpengguna']    = $summary['jumlahpengguna'];
+			$data['summary']           = $summary;
+			$data['trend']             = $this->Home_model->get_monthly_trend($tahunanggaran, '', $kdupt);
+			$data['kelompok_chart']    = $this->Home_model->get_kelompok_breakdown($tahunanggaran, '', $kdupt);
+			$data['top_sekolah']       = $this->Home_model->get_top_sekolah($tahunanggaran, $kdupt, 6);
+			$data['recent_activities'] = $this->Home_model->get_recent_activities(10);
+
 			$this->load->view('home', $data);
 		} else {
+			$data['sekolah']        = $this->Home_model->get_sekolah_info($kdruangan);
+			$data['summary']        = $this->Home_model->get_sekolah_summary($tahunanggaran, $kdruangan);
+			$data['trend']          = $this->Home_model->get_monthly_trend($tahunanggaran, $kdruangan, '');
+			$data['kelompok_chart'] = $this->Home_model->get_kelompok_breakdown($tahunanggaran, $kdruangan, '');
+			$data['rsStok']         = $this->Home_model->get_stok_sekolah($tahunanggaran, $kdruangan);
+			$data['recent_trx']     = $this->Home_model->get_recent_transactions_sekolah($tahunanggaran, $kdruangan, 6);
+
 			$this->load->view('home_ruangan', $data);
 		}
 	}
