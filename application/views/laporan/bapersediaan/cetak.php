@@ -3,7 +3,7 @@ ini_set('memory_limit', '256M');
 
 class MYPDF extends TCPDF {
 	public function Header() {
-		$this->SetMargins(15, 12, 15);
+		$this->SetMargins(15, 40, 15);
 		$this->SetHeaderMargin(8);
 		$this->SetFooterMargin(15);
 	}
@@ -22,36 +22,28 @@ class MYPDF extends TCPDF {
 $pdf = new MYPDF('P', PDF_UNIT, PDF_PAGE_FORMAT, true, 'UTF-8', false);
 $pdf->SetCreator(PDF_CREATOR);
 $pdf->SetAuthor('Sistem Inventaris');
-$pdf->SetTitle('Berita Acara Persediaan - ' . $namaruangan);
+$pdf->SetTitle('Berita Acara Pemeriksaan Fisik Persediaan - ' . $namaruangan);
+$pdf->SetMargins(15, 40, 15);
 $pdf->SetAutoPageBreak(TRUE, 18);
 $pdf->AddPage('P', 'A4');
 
+$timestamp  = strtotime($tglpersediaan);
 $namaHari   = hari($tglpersediaan);
 $tglLengkap = tglindonesialengkap($tglpersediaan);
+$tglHuruf   = terbilang((int)date('j', $timestamp), 2);
+$namaBulan  = bulan((int)date('n', $timestamp));
+$thnHuruf   = terbilang((int)date('Y', $timestamp), 2);
 
 $headerHtml = '
 	<table border="0" width="100%" cellpadding="2">
 		<tr>
-			<td style="text-align:center; font-size:13px; font-weight:bold;">DINAS PENDIDIKAN KABUPATEN DELI SERDANG</td>
+			<td style="text-align:center; font-size:13px; font-weight:bold;">BERITA ACARA PEMERIKSAAN FISIK PERSEDIAAN</td>
 		</tr>
 		<tr>
 			<td style="text-align:center; font-size:12px; font-weight:bold;">' . htmlspecialchars($namaruangan, ENT_QUOTES, 'UTF-8') . '</td>
-		</tr>';
-if (!empty($alamatruangan)) {
-	$headerHtml .= '
-		<tr>
-			<td style="text-align:center; font-size:9px;">' . htmlspecialchars($alamatruangan, ENT_QUOTES, 'UTF-8') . '</td>
-		</tr>';
-}
-$headerHtml .= '
-		<tr>
-			<td style="border-bottom: 2px solid #000; font-size:4px;">&nbsp;</td>
 		</tr>
 		<tr>
-			<td style="text-align:center; font-size:13px; font-weight:bold; padding-top:6px;">BERITA ACARA PERSEDIAAN BARANG</td>
-		</tr>
-		<tr>
-			<td style="text-align:center; font-size:10px; font-weight:bold;">PER ' . strtoupper($tglLengkap) . ' (TAHUN ANGGARAN ' . htmlspecialchars($tahunanggaran, ENT_QUOTES, 'UTF-8') . ')</td>
+			<td style="text-align:center; font-size:10px; font-weight:bold;">PER ' . strtoupper($tglLengkap) . '</td>
 		</tr>
 	</table>
 ';
@@ -61,7 +53,7 @@ $pdf->writeHTML($headerHtml, true, false, false, false, '');
 
 $introHtml = '
 	<p style="font-size:10px; text-align:justify; line-height:1.4;">
-		Pada hari ini <b>' . htmlspecialchars($namaHari, ENT_QUOTES, 'UTF-8') . '</b>, tanggal <b>' . htmlspecialchars($tglLengkap, ENT_QUOTES, 'UTF-8') . '</b>, bertempat di <b>' . htmlspecialchars($namaruangan, ENT_QUOTES, 'UTF-8') . '</b>, telah dilakukan pencatatan/pemeriksaan barang persediaan Tahun Anggaran <b>' . htmlspecialchars($tahunanggaran, ENT_QUOTES, 'UTF-8') . '</b> dengan rincian sebagai berikut:
+		Pada hari ini, <b>' . htmlspecialchars($namaHari, ENT_QUOTES, 'UTF-8') . '</b> tanggal <b>' . htmlspecialchars($tglHuruf, ENT_QUOTES, 'UTF-8') . '</b> bulan <b>' . htmlspecialchars($namaBulan, ENT_QUOTES, 'UTF-8') . '</b> tahun <b>' . htmlspecialchars($thnHuruf, ENT_QUOTES, 'UTF-8') . '</b>, kami telah melakukan pemeriksaan persediaan fisik pada <b>' . htmlspecialchars($namaruangan, ENT_QUOTES, 'UTF-8') . '</b> dengan rincian sebagai berikut:
 	</p>
 ';
 $pdf->writeHTML($introHtml, true, false, false, false, '');
@@ -149,7 +141,7 @@ $closingHtml = '
 	<table border="0" width="100%" cellpadding="2" nobr="true">
 		<tr>
 			<td colspan="5" style="font-size:10px; text-align:justify; padding-bottom:10px;">
-				Demikian Berita Acara Persediaan Barang ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.
+				Demikian Berita Acara Pemeriksaan Fisik Persediaan ini kami buat untuk dapat dipergunakan sebagaimana mestinya.
 			</td>
 		</tr>
 		<tr style="font-size:10px;">

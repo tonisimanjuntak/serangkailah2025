@@ -1,6 +1,6 @@
 # Progress
 
-> **Terakhir Diperbarui:** 2026-12-12  
+> **Terakhir Diperbarui:** 2026-12-15  
 > **Status:** Aktif  
 > **Peran Dokumen:** Pelacak status implementasi fitur, isu terbuka, dan progres milestone proyek.
 
@@ -47,7 +47,7 @@
 | **Pengaturan** | Reccount / Hitung Ulang Riwayat Stok | ✅ done | Kalkulasi ulang kronologis per tahun anggaran |
 | **Kontrol** | Batas Waktu Input Data | ✅ done | Per ruangan & pengaturan umum |
 | **Pelaporan** | Laporan Stok FIFO (HTML / PDF / Excel) | ✅ done | Mendukung filter multi-kriteria |
-| **Pelaporan** | Laporan BA Persediaan (PDF / Excel) | ✅ done | Sumber data dari `riwayatstokbarang`, filter tanggal & sekolah per hak akses |
+| **Pelaporan** | Laporan BA Persediaan (PDF / Excel) | ✅ done | Sumber data dari `riwayatstokbarang`, menyembunyikan barang bervolume 0 sambil tetap menampilkan kelompok barangnya |
 | **Pelaporan** | Laporan Rekapitulasi Tahunan | ⏳ planned | Menunggu finalisasi format instansi |
 | **Integrasi** | Modul Backup & Sinkronisasi DB Otomatis | ⏳ planned | Terjadwal untuk fase berikutnya |
 

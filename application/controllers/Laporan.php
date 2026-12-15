@@ -440,6 +440,9 @@ class Laporan extends CI_Controller {
 				}
 
 				$volume      = (int)$row->volume;
+				if ($volume <= 0) {
+					continue;
+				}
 				$hargasatuan = (float)$row->hargasatuan;
 				$jumlahharga = $volume * $hargasatuan;
 

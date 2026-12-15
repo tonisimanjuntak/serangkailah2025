@@ -1,12 +1,13 @@
 # Active Context
 
-> **Terakhir Diperbarui:** 2026-12-12  
+> **Terakhir Diperbarui:** 2026-12-15  
 > **Status:** Aktif  
 > **Peran Dokumen:** Catatan konteks dinamis mengenai fokus pekerjaan, status terkini, dan panduan kerja aktif.
 
 ---
 
 ## 1. Fokus Saat Ini (Current Work)
+- Penyesuaian tampilan dan format Laporan BA Persediaan (PDF `application/views/laporan/bapersediaan/cetak.php`, Excel `application/views/laporan/bapersediaan/excel.php`, dan controller `application/controllers/Laporan.php` method `bapersediaan_cetak()`): filter item volume `<= 0` sambil mempertahankan kelompok barang, penghapusan kop surat dengan spasi atas `40 mm` di PDF untuk kertas berkop, serta pembaruan judul, paragraf pembuka tanggal terbilang, dan kalimat penutup.
 - Perancangan ulang halaman dashboard `Home` untuk user **Admin/Dinas/UPT** (`application/views/home.php`) dan user **Sekolah** (`application/views/home_ruangan.php`) agar lebih informatif, elegan, dan responsif.
 - Optimasi query dashboard pada model baru `application/models/Home_model.php` (agregasi langsung dari `penerimaanbarangdetail`, `pengeluaranbarangdetail`, dan `pengeluaranbarangdetail_noterima` untuk menghindari ketergantungan pada view cross-join `v_lap_mutasi`).
 - Pembuatan file backup dashboard sebelum perubahan (`Home_backup.php`, `home_backup.php`, `home_ruangan_backup.php`).
@@ -16,7 +17,11 @@
 ---
 
 ## 2. Perubahan Terbaru (Changelog)
-- **2026-12-12:** Pembaruan gambar background halaman login di `application/views/login.php` dari `images/bgloginnew.jfif` menjadi `images/bgloginnew2.jpeg`.
+- **2026-12-15:** Penyesuaian format template Laporan BA Persediaan pada `application/views/laporan/bapersediaan/cetak.php` dan `application/views/laporan/bapersediaan/excel.php`:
+  - Menghapus blok kop surat dan menambah margin atas PDF menjadi `40 mm` (`SetMargins(15, 40, 15)`) agar tersedia ruang untuk kertas berkop surat.
+  - Mengubah judul menjadi `BERITA ACARA PEMERIKSAAN FISIK PERSEDIAAN` / nama sekolah / `PER <TANGGAL LENGKAP>`.
+  - Mengubah deskripsi pembuka menggunakan tanggal terbilang (`terbilang()` & `bulan()` dari `mdata_helper.php`) serta kalimat penutup menjadi `Demikian Berita Acara Pemeriksaan Fisik Persediaan ini kami buat untuk dapat dipergunakan sebagaimana mestinya.`.
+- **2026-12-15:** Penyesuaian Laporan BA Persediaan di `application/controllers/Laporan.php` (`bapersediaan_cetak()`): melewati item barang yang memiliki volume `<= 0` agar tidak ditampilkan di PDF (`cetak.php`) maupun Excel (`excel.php`), sementara kelompok barang yang pernah memiliki transaksi pada sekolah/periode tersebut tetap dipertahankan di `$kelompok_list` meskipun subtotalnya `0`.
 - **2026-12-12:** Redesign Dashboard Home untuk Admin/Dinas/UPT & Sekolah:
   - Pembuatan backup sebelum modifikasi: `application/controllers/Home_backup.php`, `application/views/home_backup.php`, dan `application/views/home_ruangan_backup.php`.
   - Pembuatan `application/models/Home_model.php` untuk menyediakan ringkasan KPI keuangan & stok FIFO, tren bulanan 12 bulan, komposisi per kelompok barang, top 10 sekolah, riwayat aktivitas admin, kesiapan administrasi sekolah, 6 transaksi terakhir sekolah, dan daftar stok barang sekolah tanpa query lambat `v_lap_mutasi`.

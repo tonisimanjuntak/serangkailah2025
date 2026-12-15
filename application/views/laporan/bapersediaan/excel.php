@@ -2,21 +2,20 @@
 header("Content-type: application/vnd-ms-excel");
 header("Content-Disposition: attachment; filename=laporan-ba-persediaan-" . $tglpersediaan . ".xls");
 
+$timestamp  = strtotime($tglpersediaan);
 $namaHari   = hari($tglpersediaan);
 $tglLengkap = tglindonesialengkap($tglpersediaan);
+$tglHuruf   = terbilang((int)date('j', $timestamp), 2);
+$namaBulan  = bulan((int)date('n', $timestamp));
+$thnHuruf   = terbilang((int)date('Y', $timestamp), 2);
 
 $output = '
 <table border="0" width="100%">
-	<tr><td colspan="7" style="text-align:center; font-size:14px; font-weight:bold;">DINAS PENDIDIKAN KABUPATEN DELI SERDANG</td></tr>
-	<tr><td colspan="7" style="text-align:center; font-size:13px; font-weight:bold;">' . htmlspecialchars($namaruangan, ENT_QUOTES, 'UTF-8') . '</td></tr>';
-if (!empty($alamatruangan)) {
-	$output .= '<tr><td colspan="7" style="text-align:center; font-size:10px;">' . htmlspecialchars($alamatruangan, ENT_QUOTES, 'UTF-8') . '</td></tr>';
-}
-$output .= '
-	<tr><td colspan="7" style="text-align:center; font-size:14px; font-weight:bold;">BERITA ACARA PERSEDIAAN BARANG</td></tr>
-	<tr><td colspan="7" style="text-align:center; font-size:11px; font-weight:bold;">PER ' . strtoupper($tglLengkap) . ' (TAHUN ANGGARAN ' . htmlspecialchars($tahunanggaran, ENT_QUOTES, 'UTF-8') . ')</td></tr>
+	<tr><td colspan="7" style="text-align:center; font-size:14px; font-weight:bold;">BERITA ACARA PEMERIKSAAN FISIK PERSEDIAAN</td></tr>
+	<tr><td colspan="7" style="text-align:center; font-size:13px; font-weight:bold;">' . htmlspecialchars($namaruangan, ENT_QUOTES, 'UTF-8') . '</td></tr>
+	<tr><td colspan="7" style="text-align:center; font-size:11px; font-weight:bold;">PER ' . strtoupper($tglLengkap) . '</td></tr>
 	<tr><td colspan="7">&nbsp;</td></tr>
-	<tr><td colspan="7" style="text-align:left; font-size:11px;">Pada hari ini ' . htmlspecialchars($namaHari, ENT_QUOTES, 'UTF-8') . ', tanggal ' . htmlspecialchars($tglLengkap, ENT_QUOTES, 'UTF-8') . ', bertempat di ' . htmlspecialchars($namaruangan, ENT_QUOTES, 'UTF-8') . ', telah dilakukan pencatatan/pemeriksaan barang persediaan Tahun Anggaran ' . htmlspecialchars($tahunanggaran, ENT_QUOTES, 'UTF-8') . ' dengan rincian sebagai berikut:</td></tr>
+	<tr><td colspan="7" style="text-align:left; font-size:11px;">Pada hari ini, ' . htmlspecialchars($namaHari, ENT_QUOTES, 'UTF-8') . ' tanggal ' . htmlspecialchars($tglHuruf, ENT_QUOTES, 'UTF-8') . ' bulan ' . htmlspecialchars($namaBulan, ENT_QUOTES, 'UTF-8') . ' tahun ' . htmlspecialchars($thnHuruf, ENT_QUOTES, 'UTF-8') . ', kami telah melakukan pemeriksaan persediaan fisik pada ' . htmlspecialchars($namaruangan, ENT_QUOTES, 'UTF-8') . ' dengan rincian sebagai berikut:</td></tr>
 	<tr><td colspan="7">&nbsp;</td></tr>
 </table>';
 
@@ -93,7 +92,7 @@ $nip_pb               = $ttd_pb ? $ttd_pb->nip : '';
 $output .= '
 <br>
 <table border="0" width="100%">
-	<tr><td colspan="7" style="font-size:11px;">Demikian Berita Acara Persediaan Barang ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</td></tr>
+	<tr><td colspan="7" style="font-size:11px;">Demikian Berita Acara Pemeriksaan Fisik Persediaan ini kami buat untuk dapat dipergunakan sebagaimana mestinya.</td></tr>
 	<tr><td colspan="7">&nbsp;</td></tr>
 	<tr style="font-size:11px;">
 		<td></td>
